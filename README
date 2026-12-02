@@ -1,62 +1,71 @@
 # Drowsiness (Yawning) Detection using Deep Learning and Vision Transformers
 
-A leakage-controlled comparison of Classical Machine Learning, Convolutional Neural Networks (CNNs), and Vision Transformers for detecting yawning from facial images.
+A comparative study of Classical Machine Learning, Convolutional Neural Networks (CNNs), and six pretrained Vision Transformer architectures for detecting yawning from facial images.
 
 ## Project Overview
 
-This project focuses on detecting drowsiness through yawning recognition using 48×48 grayscale facial images.
+This project focuses on binary yawning detection using 48 × 48 grayscale facial images.
 
 The objective is to classify facial images into two categories:
 
 - **NATURAL:** Normal facial expression.
 - **DROWSY:** Yawning facial expression.
 
-The project explores traditional machine learning techniques, deep learning architectures, and pretrained Vision Transformer models while addressing data leakage caused by near-duplicate images.
+The project investigates whether pretrained Vision Transformers can outperform traditional machine learning models and CNNs on a relatively small facial image dataset.
 
 ## Dataset
 
-The dataset consists of 7,342 grayscale facial images.
+The original dataset contains 7,342 grayscale facial images.
 
-| Split | DROWSY | NATURAL | Total |
+| Property | Details |
+|---|---|
+| Original images | 7,342 |
+| Image dimensions | 48 × 48 |
+| Image format | PNG |
+| Color mode | Grayscale |
+| Classes | NATURAL, DROWSY |
+| Images after cleaning | 7,079 |
+
+### Final Dataset Split
+
+| Split | NATURAL | DROWSY | Total |
 |---|---:|---:|---:|
-| Training | 2,809 | 3,050 | 5,859 |
-| Testing | 757 | 726 | 1,483 |
-| **Total** | **3,566** | **3,776** | **7,342** |
+| Training | 2,661 | 2,230 | 4,891 |
+| Validation | 384 | 383 | 767 |
+| Testing | 725 | 696 | 1,421 |
 
-**Image specifications:**
-- Image size: 48 × 48 pixels
-- Format: PNG
-- Color mode: Grayscale
-- Classes: NATURAL and DROWSY
+### Data Cleaning and Leakage Prevention
 
-### Data Cleaning
-
-The dataset was audited to identify:
+The dataset was inspected for:
+- Corrupted and unreadable images.
+- Blank and low-contrast images.
 - Exact duplicate images.
 - Near-duplicate images.
-- Blank or corrupted images.
-- Potentially mislabeled samples.
+- Potentially incorrect labels.
 
-Near-duplicate detection was performed using image correlation and horizontal flipping.
+Near-duplicates were identified using image correlation, including horizontally flipped images.
 
-A cluster-based splitting strategy was used to prevent similar images from appearing across training, validation, and testing sets.
+A cluster-based splitting strategy was used to keep near-duplicate images together and reduce data leakage.
 
-After cleaning, 7,079 images remained.
+- 201 exact duplicates were removed.
+- 62 test images identified as near-duplicates of training images were removed.
+- The final test set contains 1,421 images across 103 near-duplicate clusters.
 
 ## Methodology
 
 The project follows an end-to-end machine learning pipeline:
 
-1. Dataset collection and inspection.
-2. Image preprocessing and cleaning.
-3. Near-duplicate detection and clustering.
-4. Leakage-controlled train-validation-test splitting.
-5. Exploratory Data Analysis (EDA).
-6. Feature extraction using HOG.
-7. Classical ML model training.
-8. CNN model development.
-9. Vision Transformer experimentation.
-10. Model evaluation and explainability.
+1. Dataset exploration and statistical analysis.
+2. Image quality inspection and cleaning.
+3. Exact and near-duplicate detection.
+4. Cluster-based train-validation splitting.
+5. CLAHE contrast enhancement and ablation.
+6. Image normalization and data augmentation.
+7. HOG feature extraction.
+8. Classical ML model training.
+9. CNN and Vision Transformer fine-tuning.
+10. Ensemble learning and model evaluation.
+11. Statistical testing and explainability.
 
 ## Models Implemented
 
@@ -64,7 +73,7 @@ The project follows an end-to-end machine learning pipeline:
 
 Histogram of Oriented Gradients (HOG) was used for feature extraction.
 
-The following classifiers were evaluated:
+The following classifiers were trained and evaluated:
 
 - Logistic Regression
 - Support Vector Machine (SVM)
@@ -72,9 +81,9 @@ The following classifiers were evaluated:
 
 ### 2. Convolutional Neural Network
 
-A custom VGG-style CNN was trained from scratch.
+A custom VGG-style CNN was developed and trained from scratch.
 
-The architecture includes:
+Architecture components:
 - Convolutional layers
 - Batch Normalization
 - ReLU activation
@@ -85,58 +94,67 @@ The architecture includes:
 
 ### 3. Vision Transformers
 
-The notebook includes implementations for six pretrained architectures:
+Six pretrained architectures were fine-tuned using ImageNet weights:
 
-- ViT-Tiny
-- DeiT-Tiny
-- Swin-Tiny
-- CaiT-XXS24
-- ConViT-Tiny
-- PVTv2-B0
+| Architecture | Model Family |
+|---|---|
+| ViT-Tiny | Vision Transformer |
+| DeiT-Tiny | Data-efficient Vision Transformer |
+| Swin-Tiny | Hierarchical Vision Transformer |
+| CaiT-XXS24 | Class-Attention Transformer |
+| ConViT-Tiny | Convolutional Vision Transformer |
+| PVTv2-B0 | Pyramid Vision Transformer |
 
-These models use ImageNet-pretrained weights and are designed for fine-tuning on the facial image dataset.
+The original 48 × 48 grayscale images were resized to 112 × 112 and converted to three channels for Transformer inputs.
 
-**Note:** The Transformer experiments and ensemble evaluations are implemented in the notebook but have not yet been executed. Their performance is therefore not reported.
+### 4. Ensemble Learning
+
+Three ensemble approaches were implemented using the six Transformer models:
+
+- Soft Voting
+- Weighted Voting
+- Stacking
+
+The final ensemble was selected using validation log-loss.
 
 ## Results
 
-The following results are reported on the cleaned held-out test set.
+All models were evaluated on the same held-out test set of 1,421 images.
 
-| Model | Accuracy | F1 Score | ROC-AUC |
-|---|---:|---:|---:|
-| HOG + Logistic Regression | 89.5% | 0.882 | 0.982 |
-| HOG + SVM | 79.5% | 0.736 | 0.998 |
-| HOG + Random Forest | 96.1% | 0.958 | 1.000 |
-| **Small CNN** | **98.6%** | **0.985** | **1.000** |
+| Model | Test Accuracy |
+|---|---:|
+| HOG + Logistic Regression | 91.91% |
+| HOG + SVM | 83.53% |
+| HOG + Random Forest | 94.93% |
+| Custom CNN | 97.68% |
+| ViT-Tiny | 99.09% |
+| DeiT-Tiny | 99.01% |
+| Swin-Tiny | 99.01% |
+| **CaiT-XXS24** | **99.65%** |
+| ConViT-Tiny | 96.69% |
+| PVTv2-B0 | 99.37% |
+| Soft Voting | 99.65% |
+| Weighted Voting | 99.65% |
+| Stacking | 99.58% |
 
-### Best Performing Model
+**Best individual Transformer:** CaiT-XXS24 achieved 99.65% test accuracy.
 
-The custom CNN achieved the best evaluated performance:
+**Final selected ensemble:** Stacking, selected using validation log-loss.
 
-- Test Accuracy: 98.6%
-- Precision: 1.000
-- Recall: 0.971
-- F1 Score: 0.985
-- ROC-AUC: 1.000
+Detailed evaluation metrics and statistical analysis are available in [`results/README.md`](results/README.md).
 
-The CNN was significantly better than the three classical baselines according to the reported McNemar tests.
+## Evaluation and Explainability
 
-## Evaluation Metrics
+The project includes:
 
-The models were evaluated using:
-
-- Accuracy
-- Precision
-- Recall
-- F1 Score
-- ROC-AUC
-- Confusion Matrix
-- Brier Score
-- Expected Calibration Error (ECE)
-- Cluster-bootstrap Confidence Intervals
-- McNemar Significance Test
-
-Occlusion sensitivity was also used to examine which facial regions influenced the CNN predictions.
+- Accuracy, Precision, Recall and F1 Score.
+- Balanced Accuracy and ROC-AUC.
+- Brier Score and Expected Calibration Error.
+- Confusion Matrix and ROC Curve.
+- Cluster-bootstrap 95% confidence intervals.
+- McNemar statistical significance testing.
+- Error analysis.
+- Occlusion Sensitivity Analysis.
 
 ## Technologies Used
 
@@ -148,30 +166,23 @@ Occlusion sensitivity was also used to examine which facial regions influenced t
 - OpenCV
 - NumPy
 - Pandas
+- SciPy
 - Matplotlib
 - Pillow
-- SciPy
 
 ## Repository Structure
 
 ```text
 Drowsiness-Yawning-Detection/
 │
-├── dataset/
-│   └── README.md
-│
-├── notebooks/
-│   └── drowsiness_transformers_colab.ipynb
-│
-├── models/
-│   └── README.md
-│
-├── results/
-│   └── README.md
-│
+├── README.md
 ├── requirements.txt
 ├── .gitignore
-└── README.md
+├── dataset.zip
+├── drowsiness_transformers_colab.ipynb
+│
+└── results/
+    └── README.md
 ```
 
 ## Installation and Usage
@@ -179,52 +190,38 @@ Drowsiness-Yawning-Detection/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/Drowsiness-Yawning-Detection.git
-```
-
-### 2. Navigate to the Project Directory
-
-```bash
+git clone https://github.com/GeekyGiggles/Drowsiness-Yawning-Detection.git
 cd Drowsiness-Yawning-Detection
 ```
 
-### 3. Install Dependencies
+### 2. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 4. Open the Notebook
+### 3. Open the Notebook
 
-Open the notebook using Jupyter or Google Colab.
+Open `drowsiness_transformers_colab.ipynb` in Google Colab.
 
-For Transformer training, a compatible GPU runtime is recommended.
+### 4. Dataset Setup
 
-### 5. Dataset Setup
+Upload `dataset.zip` when prompted by the notebook, or configure the dataset path according to the notebook instructions.
 
-Download the dataset from its original source and arrange it according to the directory structure expected by the notebook.
+### 5. Select Runtime
 
-The dataset is not included in this repository.
+A GPU runtime is recommended for training the CNN and Vision Transformers.
 
 ## Future Scope
 
-- Complete training and evaluation of all six Vision Transformers.
-- Compare CNN and Transformer performance.
-- Evaluate soft voting, weighted voting, and stacking ensembles.
-- Test on additional yawning datasets.
-- Integrate eye-closure and head-pose detection.
-- Develop a real-time drowsiness detection application.
-- Deploy the model using Streamlit or a mobile application.
-
-## Project Contributors
-
-- Thiya Jindal
-- Stuti Loona
+- Evaluate the models on additional external datasets.
+- Improve generalization across different lighting conditions and facial variations.
+- Explore real-time yawning detection.
+- Develop a deployable drowsiness monitoring application.
+- Investigate further ensemble and model optimization techniques.
 
 ## Acknowledgements
 
-This project was developed as part of the Machine Learning Lab (UML501) at Thapar Institute of Engineering & Technology.
+Developed as an academic machine learning project at Thapar Institute of Engineering & Technology.
 
----
-
-**Disclaimer:** This project is an academic research implementation for yawning classification. It is not a certified driver-safety system and should not be used as the sole basis for real-world driving decisions.
+**Note:** This project is intended for academic experimentation and research. It is not a certified driver-safety system.
